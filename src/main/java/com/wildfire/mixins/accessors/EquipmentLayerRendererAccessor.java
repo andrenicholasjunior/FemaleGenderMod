@@ -22,6 +22,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.EquipmentAssetManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
@@ -30,6 +31,11 @@ import java.util.function.Function;
 @Mixin(EquipmentLayerRenderer.class)
 @Environment(EnvType.CLIENT)
 public interface EquipmentLayerRendererAccessor {
-    @Accessor
+    //? if <26.3 {
+    /*@Accessor
     Function<EquipmentLayerRenderer.TrimSpriteKey, TextureAtlasSprite> getTrimSpriteLookup();
+    *///?} else {
+    @Accessor
+    EquipmentAssetManager getEquipmentAssets();
+    //?}
 }

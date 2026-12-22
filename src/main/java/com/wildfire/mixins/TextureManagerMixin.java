@@ -51,23 +51,40 @@ abstract class TextureManagerMixin implements MissingTextureLogger {
         wildfire_gender$missingTextures.add(textureId);
     }
 
+    //? if >=26.3 {
     @Inject(
+            method = "loadContents",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/TextureContents;createMissing()Lnet/minecraft/client/renderer/texture/TextureContents;")
+    )
+    private static void wildfire_gender$logMissingTexture(ResourceManager manager, ReloadableTexture texture, CallbackInfoReturnable<TextureContents> cir) {
+        wildfire_gender$missingTextures.add(texture.resourceId());
+    }
+    //?} else {
+    /*@Inject(
             method = "loadContents",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/texture/TextureContents;createMissing()Lnet/minecraft/client/renderer/texture/TextureContents;")
     )
     private static void wildfire_gender$logMissingTexture(ResourceManager manager, Identifier location, ReloadableTexture texture, CallbackInfoReturnable<TextureContents> cir) {
         wildfire_gender$missingTextures.add(location);
     }
+    *///?}
 
     @Inject(method = "close", at = @At("TAIL"))
     private void wildfire_gender$clearMissingTextures(CallbackInfo ci) {
         wildfire_gender$missingTextures.clear();
     }
 
+    //? if >=26.3 {
     @Inject(method = "lambda$scheduleLoad$0", at = @At("HEAD"))
+    private static void wildfire_gender$removeOnReload(ResourceManager manager, ReloadableTexture texture, CallbackInfoReturnable<TextureContents> cir) {
+        wildfire_gender$missingTextures.remove(texture.resourceId());
+    }
+    //?} else {
+    /*@Inject(method = "lambda$scheduleLoad$0", at = @At("HEAD"))
     private static void wildfire_gender$removeOnReload(ResourceManager manager, Identifier location, ReloadableTexture texture, CallbackInfoReturnable<TextureContents> cir) {
         wildfire_gender$missingTextures.remove(location);
     }
+    *///?}
 
     @Override
     public Set<Identifier> wildfire_gender$missingTextures() {

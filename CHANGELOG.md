@@ -1,3 +1,4 @@
+- Added support for 26.3
 - Added support for 26.2
 - Slightly tweaked how the breast model is rendered to improve compatibility with shaders and the Glowing effect
 - The breast model now follows the root model transformation, which should fix various issues with certain EMF resource packs

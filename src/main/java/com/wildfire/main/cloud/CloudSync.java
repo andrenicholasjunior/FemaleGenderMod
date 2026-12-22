@@ -24,7 +24,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.mojang.authlib.HttpAuthenticationService;
 import com.mojang.authlib.exceptions.AuthenticationException;
 import com.mojang.util.InstantTypeAdapter;
 import com.wildfire.main.WildfireGender;
@@ -58,6 +57,8 @@ import org.jetbrains.annotations.Blocking;
 
 import java.math.BigInteger;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -247,7 +248,8 @@ public final class CloudSync {
 
                 WildfireGender.LOGGER.info("Obtaining new authentication token from the cloud sync server");
                 SyncLog.add(WildfireLocalization.SYNC_LOG_AUTHENTICATING_CLOUD_SYNC);
-                var query = HttpAuthenticationService.buildQuery(Map.of("serverId", serverId, "username", session.getName()));
+                var query = "serverId=" + URLEncoder.encode(serverId, StandardCharsets.UTF_8)
+                        + "&username=" + URLEncoder.encode(session.getName(), StandardCharsets.UTF_8);
                 var uri = URI.create(getCloudServer() + "/auth?" + query);
                 var request = createRequest(uri).GET().build();
                 var response = CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString()).join();

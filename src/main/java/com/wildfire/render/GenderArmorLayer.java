@@ -183,7 +183,12 @@ public class GenderArmorLayer<S extends HumanoidRenderState, M extends HumanoidM
         }
 
         var model = new BreastModel(side.isLeft ? lBoobArmor : rBoobArmor);
-        RenderType type = RenderTypes.armorCutoutNoCull(texture);
+        //? if >=26.3 {
+        RenderType type = glint.isTrue() ? RenderTypes.armorCutoutNoCullGlint(texture) : RenderTypes.armorCutoutNoCull(texture);
+        glint.setFalse();
+        //?} else {
+        /*RenderType type = RenderTypes.armorCutoutNoCull(texture);
+        *///?}
         collector.order(order.getAndIncrement()).submitModel(
             model,
             state,
@@ -193,11 +198,13 @@ public class GenderArmorLayer<S extends HumanoidRenderState, M extends HumanoidM
             OverlayTexture.NO_OVERLAY,
             ARGB.opaque(color),
             null,
-            state.outlineColor,
-            null
+            state.outlineColor
+            //? if <26.3
+            //, null
         );
 
-        if(glint.isTrue()) {
+        //? if <26.3 {
+        /*if(glint.isTrue()) {
             collector.order(order.intValue()).submitModel(
                 model,
                 state,
@@ -212,13 +219,15 @@ public class GenderArmorLayer<S extends HumanoidRenderState, M extends HumanoidM
             );
             glint.setFalse();
         }
+        *///?}
     }
 
     protected void renderArmorTrim(ResourceKey<EquipmentAsset> armorModel, PoseStack poseStack, SubmitNodeCollector collector,
                                    S state, ArmorTrim trim, BreastSide side, MutableInt order) {
         var model = new BreastModel(side.isLeft ? lTrim : rTrim);
 
-        var key = new EquipmentLayerRenderer.TrimSpriteKey(trim, EquipmentClientInfo.LayerType.HUMANOID, armorModel);
+        //? if <26.3 {
+        /*var key = new EquipmentLayerRenderer.TrimSpriteKey(trim, EquipmentClientInfo.LayerType.HUMANOID, armorModel);
         TextureAtlasSprite sprite = ((EquipmentLayerRendererAccessor) equipmentRenderer).getTrimSpriteLookup().apply(key);
 
         RenderType type = Sheets.armorTrimsSheet(trim.pattern().value().decal());
@@ -234,5 +243,43 @@ public class GenderArmorLayer<S extends HumanoidRenderState, M extends HumanoidM
             0,
             null
         );
+        *///?} else {
+        var layerType = EquipmentClientInfo.LayerType.HUMANOID;
+        var equipmentInfo = ((EquipmentLayerRendererAccessor) equipmentRenderer).getEquipmentAssets().get(armorModel);
+        Identifier textureId = trim.pattern().value().assetId();
+        Identifier paletteId = trim.material().value().paletteId();
+        for(EquipmentClientInfo.TrimOverride override : equipmentInfo.trimOverrides()) {
+            if(override.predicate().matches(trim)) {
+                textureId = override.textureId().orElse(textureId);
+                paletteId = override.paletteId().orElse(null);
+                break;
+            }
+        }
+        var prefixedTexture = textureId.withPath(path -> layerType.trimAssetPrefix() + "/" + path);
+        net.minecraft.client.resources.palette.PalettedTextureManager.Handle handle;
+        if(paletteId == null) {
+            var finalTexture = prefixedTexture.withPath(path -> "textures/" + path + ".png");
+            handle = new net.minecraft.client.resources.palette.PalettedTextureManager.Handle() {
+                @Override public Identifier textureLocation() { return finalTexture; }
+                @Override public float getU(float u) { return u; }
+                @Override public float getV(float v) { return v; }
+            };
+        } else {
+            handle = Minecraft.getInstance().getPalettedTextureManager().getOrPrepare(prefixedTexture, paletteId);
+        }
+
+        RenderType type = RenderTypes.armorTrim(handle.textureLocation(), trim.pattern().value().decal());
+        collector.order(order.getAndIncrement()).submitModel(
+            model,
+            state,
+            poseStack,
+            type,
+            state.lightCoords,
+            OverlayTexture.NO_OVERLAY,
+            -1,
+            handle,
+            0
+        );
+        //?}
     }
 }

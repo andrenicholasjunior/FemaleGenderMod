@@ -18,8 +18,10 @@
 
 package com.wildfire.main.cloud;
 
-import com.mojang.authlib.minecraft.MinecraftSessionService;
-import com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService;
+//~ if >=26.3 'import com.mojang.authlib.minecraft.MinecraftSessionService;' -> 'import com.mojang.authlib.minecraft.SessionService;'
+import com.mojang.authlib.minecraft.SessionService;
+//~ if >=26.3 'import com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService;' -> 'import com.mojang.authlib.services.MinecraftServicesSessionService;'
+import com.mojang.authlib.services.MinecraftServicesSessionService;
 import com.wildfire.main.WildfireGender;
 import com.wildfire.mixins.accessors.YggdrasilMinecraftSessionServiceAccessor;
 import net.minecraft.client.Minecraft;
@@ -34,16 +36,23 @@ public final class CloudUtils {
     private static boolean loggedSessionTamperWarning = false;
     private static final String EXPECTED_YGGDRASIL_BASE_URL = "https://sessionserver.mojang.com/session/minecraft/";
 
-    static MinecraftSessionService getSessionService() {
+    //~ if >=26.3 'static MinecraftSessionService getSessionService()' -> 'static SessionService getSessionService()'
+    static SessionService getSessionService() {
         return Minecraft.getInstance().services().sessionService();
     }
 
     static boolean hasTheSessionServiceBeenTamperedWith() {
         var sessionService = getSessionService();
 
-        // minecraft normally uses yggdrasil here; if this is not the case, either mojang has made some serious
-        // changes to sessions, or someone is replacing this with something that shouldn't be here.
-        if(sessionService.getClass() != YggdrasilMinecraftSessionService.class) {
+        // minecraft normally uses its own session service here; if this is not the case, either mojang has made some
+        // serious changes to sessions, or someone is replacing this with something that shouldn't be here.
+        //? if >=26.3 {
+        if(sessionService.getClass() != MinecraftServicesSessionService.class) {
+            logSessionTamperWarning("Detected likely session service tampering; got {} instead of the expected Minecraft services session service", sessionService.getClass());
+            return true;
+        }
+        //?} else {
+        /*if(sessionService.getClass() != YggdrasilMinecraftSessionService.class) {
             logSessionTamperWarning("Detected likely session service tampering; got {} instead of the expected Yggdrasil session service", sessionService.getClass());
             return true;
         } else {
@@ -54,6 +63,7 @@ public final class CloudUtils {
                 return true;
             }
         }
+        *///?}
 
         return false;
     }

@@ -73,7 +73,10 @@ public class HolidayFeaturesRenderer extends RenderLayer<AvatarRenderState, Play
         }
 
         matrixStack.scale(1.145f, 1.145f, 1.145f);
-        renderQueue.submitModel(SANTA_HAT_MODEL, state, matrixStack, renderLayer, light, overlay, state.outlineColor, null);
+        renderQueue.submitModel(SANTA_HAT_MODEL, state, matrixStack, renderLayer, light, overlay, state.outlineColor
+                //? if <26.3
+                //, null
+        );
         matrixStack.popPose();
     }
 

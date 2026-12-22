@@ -193,7 +193,8 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
             matrixStack.translate(-0.0625f * 2 * (side.isLeft ? 1 : -1), 0, 0);
         }
         if(bounceEnabled) {
-            matrixStack.mulPose(new Quaternionf().rotationXYZ(0, (float)((side.isLeft ? lPhysBounceRotation : rPhysBounceRotation) * (Math.PI / 180f)), 0));
+            //~ if >=26.3 'matrixStack.mulPose(new Quaternionf().rotationXYZ(0, (float)((side.isLeft ? lPhysBounceRotation : rPhysBounceRotation) * (Math.PI / 180f)), 0));' -> 'matrixStack.rotate(new Quaternionf().rotationXYZ(0, (float)((side.isLeft ? lPhysBounceRotation : rPhysBounceRotation) * (Math.PI / 180f)), 0));'
+            matrixStack.rotate(new Quaternionf().rotationXYZ(0, (float)((side.isLeft ? lPhysBounceRotation : rPhysBounceRotation) * (Math.PI / 180f)), 0));
         }
         if(!isUniboob) {
             matrixStack.translate(0.0625f * 2 * (side.isLeft ? 1 : -1), 0, 0);
@@ -221,7 +222,8 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
             rotationTransform.rotateX(f5 * DEG_TO_RAD);
         }
 
-        matrixStack.mulPose(rotationTransform);
+        //~ if >=26.3 'matrixStack.mulPose(rotationTransform);' -> 'matrixStack.rotate(rotationTransform);'
+        matrixStack.rotate(rotationTransform);
         matrixStack.scale(0.9995f, 1f, 1f); //z-fighting FIXXX
 
         if(breastScale != 1f) {
@@ -237,13 +239,15 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
         int color = ARGB.color(alpha, 255, 255, 255);
 
         var model = side.isLeft ? NewChestMesh.left(false) : NewChestMesh.right(false);
-        collector.order(1).submitModel(new BreastModel(model), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);
+        //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(model), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(model), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+        collector.order(1).submitModel(new BreastModel(model), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
 
         if(state instanceof AvatarRenderState playerState && playerState.showJacket) {
             poseStack.translate(0, 0, -0.015f);
             poseStack.scale(1.05f, 1.05f, 1.05f);
             var jacketModel = side.isLeft ? NewChestMesh.left(true) : NewChestMesh.right(true);
-            collector.order(2).submitModel(new BreastModel(jacketModel), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);
+            //~ if >=26.3 'collector.order(2).submitModel(new BreastModel(jacketModel), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(2).submitModel(new BreastModel(jacketModel), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+            collector.order(2).submitModel(new BreastModel(jacketModel), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
         }
     }
 
