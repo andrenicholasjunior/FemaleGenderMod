@@ -27,3 +27,10 @@ publish.modrinth = "bcOsQHnC"
     publish.version_title = "26.2"
     publish.min_version = "26.2"
     publish.max_version = "latest"
+
+["26.3"]
+    dependencies.minecraft = ">=26.3 <26.4"
+    dependencies.fabric = "0.170.0+26.3"
+    publish.version_title = "26.3"
+    publish.min_version = "26.3"
+    publish.max_version = "latest"
