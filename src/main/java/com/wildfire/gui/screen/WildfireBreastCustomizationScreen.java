@@ -216,6 +216,17 @@ public class WildfireBreastCustomizationScreen extends BaseWildfireScreen {
                     }
                 })
                 .active(CustomChestModel.isCustom()));
+
+        addButton(builder -> builder
+                .message(() -> Component.translatable("wildfire_gender.custom_model.round",
+                        ClientConfig.INSTANCE.get(ClientConfig.ROUND_BREAST_MODEL) ? ENABLED : DISABLED))
+                .position(this.width / 2 - 36, this.height / 2 + 79)
+                .size(120, 15)
+                .onPress(button -> {
+                    ClientConfig.INSTANCE.toggle(ClientConfig.ROUND_BREAST_MODEL);
+                    ClientConfig.INSTANCE.save();
+                    button.updateMessage();
+                }));
     }
 
     private void initPhysicsTab(final int tabOffsetY) {

@@ -62,6 +62,8 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
     private @Nullable UVLayout prevLeftBreastUVLayout, prevRightBreastUVLayout,
         prevLeftBreastOverlayUVLayout, prevRightBreastOverlayUVLayout;
 
+    private CustomChestModel.Meshes roundMeshes;
+
     private final RenderLayerParent<S, M> context;
 
     private boolean isUniboob;
@@ -197,6 +199,8 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
             this.rBreast = new BreastModelBox(64, 64, 0F, 0.0F, 0F, 4, 5, 3, 0.0F, state.rightBreastUVLayout);
             this.lBreastWear = new OverlayModelBox(64, 64, -4F, 0.0F, 0F, 4, 5, 3, 0.0F, state.leftBreastOverlayUVLayout);
             this.rBreastWear = new OverlayModelBox(64, 64, 0, 0.0F, 0F, 4, 5, 3, 0.0F, state.rightBreastOverlayUVLayout);
+            this.roundMeshes = RoundBreastModel.build(state.leftBreastUVLayout, state.rightBreastUVLayout,
+                    state.leftBreastOverlayUVLayout, state.rightBreastOverlayUVLayout);
         }
     }
 
@@ -268,17 +272,11 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
 
         var custom = CustomChestModel.get();
         if(custom != null) {
-            var bodyMesh = side.isLeft ? custom.left() : custom.right();
-            //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
-            collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
-
-            if(state instanceof AvatarRenderState playerState && playerState.showJacket) {
-                poseStack.translate(0, 0, -0.015f);
-                poseStack.scale(1.05f, 1.05f, 1.05f);
-                var jacketMesh = side.isLeft ? custom.leftJacket() : custom.rightJacket();
-                //~ if >=26.3 'collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
-                collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
-            }
+            renderMeshes(custom, state, side, poseStack, collector, overlay, color, type);
+            return;
+        }
+        if(roundMeshes != null && ClientConfig.INSTANCE.get(ClientConfig.ROUND_BREAST_MODEL)) {
+            renderMeshes(roundMeshes, state, side, poseStack, collector, overlay, color, type);
             return;
         }
 
@@ -292,6 +290,21 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
             var jacketModel = side.isLeft ? lBreastWear : rBreastWear;
             //~ if >=26.3 'collector.order(2).submitModel(new BreastModel(jacketModel), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(2).submitModel(new BreastModel(jacketModel), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
             collector.order(2).submitModel(new BreastModel(jacketModel), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
+        }
+    }
+
+    private void renderMeshes(CustomChestModel.Meshes meshes, S state, BreastSide side, PoseStack poseStack,
+                              SubmitNodeCollector collector, int overlay, int color, RenderType type) {
+        var bodyMesh = side.isLeft ? meshes.left() : meshes.right();
+        //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+        collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
+
+        if(state instanceof AvatarRenderState playerState && playerState.showJacket) {
+            poseStack.translate(0, 0, -0.015f);
+            poseStack.scale(1.05f, 1.05f, 1.05f);
+            var jacketMesh = side.isLeft ? meshes.leftJacket() : meshes.rightJacket();
+            //~ if >=26.3 'collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+            collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
         }
     }
 
