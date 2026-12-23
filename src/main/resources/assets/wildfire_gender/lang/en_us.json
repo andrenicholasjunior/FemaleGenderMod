@@ -86,7 +86,7 @@
     "wildfire_gender.custom_model.back": "Back",
     "wildfire_gender.custom_model.empty": "No .obj files in this folder",
     "wildfire_gender.custom_model.parts_title": "Select Model Parts",
-    "wildfire_gender.custom_model.parts_hint": "Click the parts that make up the breast model, then click Load.",
+    "wildfire_gender.custom_model.parts_hint": "Click the parts that make up one breast, then click Load. It is shown on both sides.",
     "wildfire_gender.custom_model.load": "Load",
 
     "wildfire_gender.appearance_settings.title": "Character Personalization",

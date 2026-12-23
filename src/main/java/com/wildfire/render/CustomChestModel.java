@@ -45,9 +45,11 @@ import org.jspecify.annotations.Nullable;
  * default breast boxes, so the existing positioning and physics code in {@link GenderLayer}
  * keeps working unchanged.
  *
- * The imported model is scaled to the same size as the default boxes and mapped onto the
- * player skin's default breast UV area. If the OBJ file has several parts (groups or objects),
- * only the selected parts are used; by default parts with breast related names are chosen.
+ * The selected OBJ geometry is treated as one breast shape: it is fitted into the same 4x5x3
+ * volume as the default breast box, shown on the left side and mirrored on the right side.
+ * It is mapped onto the player skin's default breast UV area. If the OBJ file has several
+ * parts (groups or objects), only the selected parts are used; by default parts with breast
+ * related names are chosen.
  */
 @Environment(EnvType.CLIENT)
 public final class CustomChestModel {
@@ -286,43 +288,15 @@ public final class CustomChestModel {
             throw new IOException("OBJ file contains no triangles");
         }
 
-        Set<Integer> used = new HashSet<>();
-        float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY;
-        for(Tri tri : triangles) {
-            for(Corner corner : new Corner[]{tri.a(), tri.b(), tri.c()}) {
-                if(used.add(corner.vertex)) {
-                    Vector3f p = positions.get(corner.vertex);
-                    minX = Math.min(minX, p.x);
-                    maxX = Math.max(maxX, p.x);
-                }
-            }
-        }
-
-        float centerX = (minX + maxX) / 2f;
-        List<Tri> leftTris = new ArrayList<>();
-        List<Tri> rightTris = new ArrayList<>();
-        for(Tri tri : triangles) {
-            float cx = (positions.get(tri.a().vertex).x + positions.get(tri.b().vertex).x + positions.get(tri.c().vertex).x) / 3f;
-            if(cx < centerX) {
-                leftTris.add(tri);
-            } else {
-                rightTris.add(tri);
-            }
-        }
-
-        if(leftTris.isEmpty() || rightTris.isEmpty()) {
-            // Single sided model: use the same geometry for both sides.
-            List<Tri> only = leftTris.isEmpty() ? rightTris : leftTris;
-            leftTris = only;
-            rightTris = only;
-        }
-
-        Mesh left = buildMesh(leftTris, positions, normals, true);
-        Mesh right = buildMesh(rightTris, positions, normals, false);
+        // The selected geometry is treated as one breast shape. It is shown on the
+        // left side and mirrored on the right side. Do not cut it in half, or the
+        // result is an open shell that you can see inside of.
+        Mesh left = buildMesh(triangles, positions, normals, false);
+        Mesh right = buildMesh(triangles, positions, normals, true);
         return new Meshes(left, right, withJacketUV(left), withJacketUV(right));
     }
 
-    private static Mesh buildMesh(List<Tri> triangles, List<Vector3f> positions, List<Vector3f> normals, boolean left) {
+    private static Mesh buildMesh(List<Tri> triangles, List<Vector3f> positions, List<Vector3f> normals, boolean mirror) {
         Set<Integer> used = new HashSet<>();
         for(Tri tri : triangles) {
             used.add(tri.a().vertex);
@@ -345,17 +319,19 @@ public final class CustomChestModel {
         float dx = Math.max(maxX - minX, 0.000001f);
         float dy = Math.max(maxY - minY, 0.000001f);
         float dz = Math.max(maxZ - minZ, 0.000001f);
-        // Keep the imported model's proportions instead of stretching it into a cube.
-        float modelScale = 4f / Math.max(dx, dy);
+        // Keep the imported model's proportions and fit it into the same 4x5x3 volume
+        // as the default breast box.
+        float modelScale = Math.min(4f / dx, Math.min(5f / dy, 4f / dz));
 
         List<Vertex> vertices = new ArrayList<>();
         List<Integer> indices = new ArrayList<>();
 
         for(Tri tri : triangles) {
-            Corner[] corners = {tri.a(), tri.b(), tri.c()};
+            // Mirroring flips the winding, so reverse the corner order on the right side.
+            Corner[] corners = mirror ? new Corner[]{tri.a(), tri.c(), tri.b()} : new Corner[]{tri.a(), tri.b(), tri.c()};
             Vector3f[] modelPositions = new Vector3f[3];
             for(int i = 0; i < 3; i++) {
-                modelPositions[i] = toModelSpace(positions.get(corners[i].vertex()), minX, minY, minZ, dx, dy, dz, modelScale, left);
+                modelPositions[i] = toModelSpace(positions.get(corners[i].vertex()), minX, minY, minZ, dx, dy, dz, modelScale, mirror);
             }
 
             Vector3f faceNormal = new Vector3f(modelPositions[1]).sub(modelPositions[0])
@@ -377,12 +353,13 @@ public final class CustomChestModel {
                     Vector3f objNormal = new Vector3f(normals.get(corner.normal));
                     if(objNormal.lengthSquared() > 0.000001f) {
                         normal = objNormal.normalize();
+                        if(mirror) normal.x = -normal.x;
                     }
                 }
 
                 float x01 = (src.x - minX) / dx;
                 float y01 = (src.y - minY) / dy;
-                float u = (left ? 20f : 24f) + x01 * 4f;
+                float u = (mirror ? 24f : 20f) + (mirror ? 1f - x01 : x01) * 4f;
                 float v = 26f - y01 * 5f;
 
                 vertices.add(new Vertex(modelPosition.x, modelPosition.y, modelPosition.z, u, v, normal.x, normal.y, normal.z));
@@ -399,12 +376,12 @@ public final class CustomChestModel {
     }
 
     private static Vector3f toModelSpace(Vector3f source, float minX, float minY, float minZ,
-                                         float dx, float dy, float dz, float modelScale, boolean left) {
+                                         float dx, float dy, float dz, float modelScale, boolean mirror) {
         float x01 = (source.x - minX) / dx;
         float y01 = (source.y - minY) / dy;
         float z01 = (source.z - minZ) / dz;
         return new Vector3f(
-                (left ? -4f : 0f) + x01 * 4f,
+                mirror ? 4f - x01 * 4f : -4f + x01 * 4f,
                 y01 * dy * modelScale,
                 z01 * dz * modelScale);
     }
