@@ -266,6 +266,22 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
         int alpha = state.isInvisible ? ARGB.as8BitChannel(0.15f) : 255;
         int color = ARGB.color(alpha, 255, 255, 255);
 
+        var custom = CustomChestModel.get();
+        if(custom != null) {
+            var bodyMesh = side.isLeft ? custom.left() : custom.right();
+            //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+            collector.order(1).submitModel(new BreastModel(bodyMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
+
+            if(state instanceof AvatarRenderState playerState && playerState.showJacket) {
+                poseStack.translate(0, 0, -0.015f);
+                poseStack.scale(1.05f, 1.05f, 1.05f);
+                var jacketMesh = side.isLeft ? custom.leftJacket() : custom.rightJacket();
+                //~ if >=26.3 'collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+                collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
+            }
+            return;
+        }
+
         var model = side.isLeft ? lBreast : rBreast;
         //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(model), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(model), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
         collector.order(1).submitModel(new BreastModel(model), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);

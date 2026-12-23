@@ -24,6 +24,7 @@ import com.wildfire.main.WildfireGender;
 import com.wildfire.main.config.ClientConfig;
 import com.wildfire.main.config.Configuration;
 import com.wildfire.main.entitydata.PlayerConfig;
+import com.wildfire.render.CustomChestModel;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -39,6 +40,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.CommonColors;
 import org.jetbrains.annotations.UnknownNullability;
 
+import java.awt.FileDialog;
+import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
+import java.io.File;
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -190,6 +196,62 @@ public class WildfireBreastCustomizationScreen extends BaseWildfireScreen {
                     //~ if >=26.2 'minecraft.setScreen' -> 'minecraft.gui.setScreen'
                     minecraft.gui.setScreen(new WildfireBreastUVEditorScreen(this, playerUUID));
                 }));
+
+        addButton(builder -> builder
+                .message(() -> Component.translatable("wildfire_gender.custom_model.import"))
+                .position(this.width / 2 - 36, this.height / 2 + 61)
+                .size(86, 15)
+                .onPress(_ -> this.openModelFilePicker())
+                .tooltip(Tooltip.create(Component.translatable("wildfire_gender.custom_model.tooltip.line1")
+                        .append("\n\n")
+                        .append(Component.translatable("wildfire_gender.custom_model.tooltip.line2")))));
+
+        addButton(builder -> builder
+                .message(() -> Component.translatable("wildfire_gender.custom_model.reset"))
+                .position(this.width / 2 + 52, this.height / 2 + 61)
+                .size(32, 15)
+                .onPress(_ -> {
+                    CustomChestModel.reset();
+                    WildfireBreastCustomizationScreen.this.rebuildWidgets();
+                    if(minecraft.player != null) {
+                        minecraft.player.sendSystemMessage(Component.translatable("wildfire_gender.custom_model.reset_done"));
+                    }
+                })
+                .active(CustomChestModel.isCustom()));
+    }
+
+    private void openModelFilePicker() {
+        if(GraphicsEnvironment.isHeadless()) return;
+        Thread thread = new Thread(() -> {
+            FileDialog dialog = new FileDialog((Frame) null, "Select breast model (.obj)", FileDialog.LOAD);
+            dialog.setFilenameFilter((dir, name) -> name.toLowerCase().endsWith(".obj"));
+            dialog.setFile("*.obj");
+            dialog.setVisible(true);
+            String fileName = dialog.getFile();
+            String directory = dialog.getDirectory();
+            dialog.dispose();
+            if(fileName == null || directory == null) return;
+            Path selected = new File(directory, fileName).toPath();
+            var client = Minecraft.getInstance();
+            client.execute(() -> this.importModel(selected));
+        }, "wildfire_gender-obj-picker");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void importModel(Path path) {
+        try {
+            String name = CustomChestModel.importModel(path);
+            if(minecraft.player != null) {
+                minecraft.player.sendSystemMessage(Component.translatable("wildfire_gender.custom_model.loaded", name));
+            }
+            this.rebuildWidgets();
+        } catch(Exception e) {
+            WildfireGender.LOGGER.error("Failed to import custom breast model from {}", path, e);
+            if(minecraft.player != null) {
+                minecraft.player.sendSystemMessage(Component.translatable("wildfire_gender.custom_model.failed"));
+            }
+        }
     }
 
     private void initPhysicsTab(final int tabOffsetY) {
