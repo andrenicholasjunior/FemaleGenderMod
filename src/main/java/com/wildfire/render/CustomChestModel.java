@@ -12,7 +12,7 @@
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
  * Lesser General Public License for more details.
  *
- * You should have received a copy of the GNU Lesser General Public License
+ * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
@@ -32,8 +32,11 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
@@ -42,19 +45,22 @@ import org.jspecify.annotations.Nullable;
  * default breast boxes, so the existing positioning and physics code in {@link GenderLayer}
  * keeps working unchanged.
  *
- * The imported model is split at its center into a left and a right half, and each half is
- * mapped onto the player skin's default breast UV area.
+ * The imported model is scaled to the same size as the default boxes and mapped onto the
+ * player skin's default breast UV area. If the OBJ file has several parts (groups or objects),
+ * only the selected parts are used; by default parts with breast related names are chosen.
  */
 @Environment(EnvType.CLIENT)
 public final class CustomChestModel {
     public static final Path MODEL_DIR = FabricLoader.getInstance().getConfigDir().resolve("female_gender_mod").resolve("models");
 
-    private static @Nullable String loadedFileName;
+    private static @Nullable String loadedKey;
     private static @Nullable Meshes loaded;
-    private static boolean loadFailed;
 
     private CustomChestModel() {
         throw new UnsupportedOperationException();
+    }
+
+    public record Part(String name, int faceCount) {
     }
 
     public record Mesh(Vertex[] vertices, int[] indices) {
@@ -69,13 +75,16 @@ public final class CustomChestModel {
     public record Meshes(Mesh left, Mesh right, Mesh leftJacket, Mesh rightJacket) {
     }
 
+    private record ParsedObj(List<Vector3f> positions, List<Vector3f> normals, List<Face> faces, List<Part> parts) {
+    }
+
     private record Corner(int vertex, int uv, int normal) {
     }
 
     private record Tri(Corner a, Corner b, Corner c) {
     }
 
-    private record Face(List<Corner> corners) {
+    private record Face(String part, List<Corner> corners) {
     }
 
     public static boolean isCustom() {
@@ -87,15 +96,17 @@ public final class CustomChestModel {
     public static @Nullable Meshes get() {
         String name = ClientConfig.INSTANCE.get(ClientConfig.CUSTOM_BREAST_MODEL);
         if(name == null || name.isEmpty()) name = "";
-        if(!name.equals(loadedFileName)) {
-            loadedFileName = name;
+        String partsConfig = ClientConfig.INSTANCE.get(ClientConfig.CUSTOM_BREAST_MODEL_PARTS);
+        if(partsConfig == null) partsConfig = "";
+        String key = name + "\n" + partsConfig;
+        if(!key.equals(loadedKey)) {
+            loadedKey = key;
             loaded = null;
-            loadFailed = false;
             if(!name.isEmpty()) {
                 try {
-                    loaded = parseFile(MODEL_DIR.resolve(name));
+                    ParsedObj parsed = parseFile(MODEL_DIR.resolve(name));
+                    loaded = buildMeshes(parsed, parsePartsConfig(partsConfig));
                 } catch(Exception e) {
-                    loadFailed = true;
                     com.wildfire.main.WildfireGender.LOGGER.error("Failed to load custom breast model '{}'", name, e);
                 }
             }
@@ -104,33 +115,65 @@ public final class CustomChestModel {
     }
 
     public static void invalidate() {
-        loadedFileName = null;
+        loadedKey = null;
         loaded = null;
-        loadFailed = false;
+    }
+
+    /// Lists the parts (OBJ groups/objects) in the file, in file order.
+    public static List<Part> listParts(Path source) throws IOException {
+        return parseFile(source).parts();
+    }
+
+    /// Returns the names of parts that look like breast geometry, or an empty list if none match.
+    public static List<String> autoSelectParts(List<Part> parts) {
+        List<String> matches = new ArrayList<>();
+        for(Part part : parts) {
+            String lower = part.name().toLowerCase(Locale.ROOT);
+            if(lower.contains("chest") || lower.contains("breast") || lower.contains("boob") || lower.contains("bust")) {
+                matches.add(part.name());
+            }
+        }
+        return matches;
     }
 
     /// Copies the selected OBJ into the mod's model folder, saves it as the active model and
-    /// returns the stored file name.
-    public static String importModel(Path source) throws IOException {
-        Meshes parsed = parseFile(source);
+    /// returns the stored file name. `parts` limits the used OBJ groups/objects; `null` or empty
+    /// uses all faces in the file.
+    public static String importModel(Path source, @Nullable Set<String> parts) throws IOException {
+        ParsedObj parsed = parseFile(source);
+        Meshes parsedMeshes = buildMeshes(parsed, parts);
+
         Files.createDirectories(MODEL_DIR);
         String name = sanitizeFileName(source.getFileName().toString());
         Path target = MODEL_DIR.resolve(name);
-        Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+        if(!Files.exists(target) || !Files.isSameFile(source, target)) {
+            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
 
+        String partsValue = parts == null || parts.isEmpty() ? "" : String.join("\n", parts);
         ClientConfig.INSTANCE.set(ClientConfig.CUSTOM_BREAST_MODEL, name);
+        ClientConfig.INSTANCE.set(ClientConfig.CUSTOM_BREAST_MODEL_PARTS, partsValue);
         ClientConfig.INSTANCE.save();
 
-        loadedFileName = name;
-        loaded = parsed;
-        loadFailed = false;
+        loadedKey = name + "\n" + partsValue;
+        loaded = parsedMeshes;
         return name;
     }
 
     public static void reset() {
         ClientConfig.INSTANCE.set(ClientConfig.CUSTOM_BREAST_MODEL, "");
+        ClientConfig.INSTANCE.set(ClientConfig.CUSTOM_BREAST_MODEL_PARTS, "");
         ClientConfig.INSTANCE.save();
         invalidate();
+    }
+
+    private static @Nullable Set<String> parsePartsConfig(String value) {
+        if(value.isEmpty()) return null;
+        Set<String> parts = new LinkedHashSet<>();
+        for(String line : value.split("\n")) {
+            if(!line.isEmpty()) parts.add(line);
+        }
+        return parts.isEmpty() ? null : parts;
     }
 
     private static String sanitizeFileName(String raw) {
@@ -140,11 +183,21 @@ public final class CustomChestModel {
         return name;
     }
 
-    private static Meshes parseFile(Path path) throws IOException {
+    private static String partName(String object, String group) {
+        if(!group.isEmpty()) {
+            return object.isEmpty() ? group : object + "/" + group;
+        }
+        return object.isEmpty() ? "default" : object;
+    }
+
+    private static ParsedObj parseFile(Path path) throws IOException {
         List<Vector3f> positions = new ArrayList<>();
-        List<float[]> texCoords = new ArrayList<>();
         List<Vector3f> normals = new ArrayList<>();
         List<Face> faces = new ArrayList<>();
+        Map<String, Integer> partCounts = new LinkedHashMap<>();
+
+        String currentObject = "";
+        String currentGroup = "";
 
         try(BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             String line;
@@ -154,51 +207,73 @@ public final class CustomChestModel {
                 line = line.trim();
                 if(line.isEmpty() || line.startsWith("#")) continue;
                 String[] p = line.split("\\s+");
-                if(p[0].equals("v")) {
-                    requireArgs(p, 4, lineNumber);
-                    try {
-                        positions.add(new Vector3f(parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3])));
-                    } catch(RuntimeException e) {
-                        throw new IOException("Invalid vertex on line " + lineNumber, e);
-                    }
-                } else if(p[0].equals("vt")) {
-                    requireArgs(p, 3, lineNumber);
-                    try {
-                        texCoords.add(new float[]{parseFloat(p[1]), parseFloat(p[2])});
-                    } catch(RuntimeException e) {
-                        throw new IOException("Invalid texture coordinate on line " + lineNumber, e);
-                    }
-                } else if(p[0].equals("vn")) {
-                    requireArgs(p, 4, lineNumber);
-                    try {
-                        normals.add(new Vector3f(parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3])));
-                    } catch(RuntimeException e) {
-                        throw new IOException("Invalid normal on line " + lineNumber, e);
-                    }
-                } else if(p[0].equals("f")) {
-                    if(p.length < 4) {
-                        throw new IOException("Face with fewer than 3 vertices on line " + lineNumber);
-                    }
-                    List<Corner> corners = new ArrayList<>();
-                    for(int i = 1; i < p.length; i++) {
-                        String[] refs = p[i].split("/", -1);
+                switch(p[0]) {
+                    case "v" -> {
+                        requireArgs(p, 4, lineNumber);
                         try {
-                            int vertex = objIndex(refs[0], positions.size());
-                            int uv = refs.length > 1 && !refs[1].isEmpty() ? objIndex(refs[1], texCoords.size()) : -1;
-                            int normal = refs.length > 2 && !refs[2].isEmpty() ? objIndex(refs[2], normals.size()) : -1;
-                            corners.add(new Corner(vertex, uv, normal));
+                            positions.add(new Vector3f(parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3])));
                         } catch(RuntimeException e) {
-                            throw new IOException("Invalid face index on line " + lineNumber, e);
+                            throw new IOException("Invalid vertex on line " + lineNumber, e);
                         }
                     }
-                    faces.add(new Face(corners));
+                    case "vn" -> {
+                        requireArgs(p, 4, lineNumber);
+                        try {
+                            normals.add(new Vector3f(parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3])));
+                        } catch(RuntimeException e) {
+                            throw new IOException("Invalid normal on line " + lineNumber, e);
+                        }
+                    }
+                    case "o" -> currentObject = p.length > 1 ? p[1] : "";
+                    case "g" -> currentGroup = p.length > 1 ? p[1] : "";
+                    case "f" -> {
+                        if(p.length < 4) {
+                            throw new IOException("Face with fewer than 3 vertices on line " + lineNumber);
+                        }
+                        List<Corner> corners = new ArrayList<>();
+                        for(int i = 1; i < p.length; i++) {
+                            String[] refs = p[i].split("/", -1);
+                            try {
+                                int vertex = objIndex(refs[0], positions.size());
+                                int uv = refs.length > 1 && !refs[1].isEmpty() ? Integer.parseInt(refs[1]) : -1;
+                                int normal = refs.length > 2 && !refs[2].isEmpty() ? objIndex(refs[2], normals.size()) : -1;
+                                corners.add(new Corner(vertex, uv, normal));
+                            } catch(RuntimeException e) {
+                                throw new IOException("Invalid face index on line " + lineNumber, e);
+                            }
+                        }
+                        String part = partName(currentObject, currentGroup);
+                        faces.add(new Face(part, corners));
+                        partCounts.merge(part, 1, Integer::sum);
+                    }
+                    default -> {
+                        // vt/mtllib/usemtl/s and other OBJ statements are not needed for runtime rendering.
+                    }
                 }
-                // mtllib/usemtl/o/g/s and other OBJ statements are not needed for runtime rendering.
             }
         }
 
         if(faces.isEmpty()) {
             throw new IOException("OBJ file contains no faces");
+        }
+
+        List<Part> parts = new ArrayList<>();
+        partCounts.forEach((partName, count) -> parts.add(new Part(partName, count)));
+        return new ParsedObj(positions, normals, faces, parts);
+    }
+
+    private static Meshes buildMeshes(ParsedObj parsed, @Nullable Set<String> selectedParts) throws IOException {
+        List<Vector3f> positions = parsed.positions();
+        List<Vector3f> normals = parsed.normals();
+
+        List<Face> faces = new ArrayList<>();
+        for(Face face : parsed.faces()) {
+            if(selectedParts == null || selectedParts.isEmpty() || selectedParts.contains(face.part())) {
+                faces.add(face);
+            }
+        }
+        if(faces.isEmpty()) {
+            throw new IOException("OBJ file contains no faces in the selected parts");
         }
 
         List<Tri> triangles = new ArrayList<>();

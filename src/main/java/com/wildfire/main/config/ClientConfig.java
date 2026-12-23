@@ -50,6 +50,7 @@ public class ClientConfig extends AbstractConfiguration {
     public static final BooleanConfigKey ARMOR_STAT = new BooleanConfigKey("armor_stat", true);
 
     public static final StringConfigKey CUSTOM_BREAST_MODEL = new StringConfigKey("custom_breast_model", "");
+    public static final StringConfigKey CUSTOM_BREAST_MODEL_PARTS = new StringConfigKey("custom_breast_model_parts", "");
 
     public static final BooleanConfigKey HIDE_OWN_CONTRIBUTOR_TAG = new BooleanConfigKey("hide_own_contributor_nametag", false);
 
@@ -68,6 +69,7 @@ public class ClientConfig extends AbstractConfiguration {
         INSTANCE.setDefault(ALWAYS_SHOW_LIST);
         INSTANCE.setDefault(ARMOR_STAT);
         INSTANCE.setDefault(CUSTOM_BREAST_MODEL);
+        INSTANCE.setDefault(CUSTOM_BREAST_MODEL_PARTS);
         INSTANCE.setDefault(HIDE_OWN_CONTRIBUTOR_TAG);
         INSTANCE.setDefault(SHOW_TOAST);
         // HOLIDAY_COSMETICS is intentionally omitted

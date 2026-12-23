@@ -34,8 +34,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -172,8 +174,27 @@ public class WildfireObjPickerScreen extends BaseWildfireScreen {
     }
 
     private void importModel(Path file) {
+        List<CustomChestModel.Part> parts;
         try {
-            String name = CustomChestModel.importModel(file);
+            parts = CustomChestModel.listParts(file);
+        } catch(Exception e) {
+            reportFailure(file, e);
+            return;
+        }
+
+        List<String> auto = CustomChestModel.autoSelectParts(parts);
+        if(parts.size() <= 1 || !auto.isEmpty()) {
+            finishImport(file, auto.isEmpty() ? null : new LinkedHashSet<>(auto));
+        } else {
+            // The file has several parts: let the user pick the right ones.
+            //~ if >=26.2 'minecraft.setScreen' -> 'minecraft.gui.setScreen'
+            minecraft.gui.setScreen(new WildfireObjPartsScreen(this.parent, playerUUID, file, parts));
+        }
+    }
+
+    private void finishImport(Path file, @Nullable Set<String> parts) {
+        try {
+            String name = CustomChestModel.importModel(file, parts);
             lastDirectory = file.getParent();
             if(minecraft.player != null) {
                 minecraft.player.sendSystemMessage(Component.translatable("wildfire_gender.custom_model.loaded", name));
@@ -182,10 +203,14 @@ public class WildfireObjPickerScreen extends BaseWildfireScreen {
             //~ if >=26.2 'minecraft.setScreen' -> 'minecraft.gui.setScreen'
             minecraft.gui.setScreen(new WildfireBreastCustomizationScreen(customizationParent, playerUUID));
         } catch(Exception e) {
-            WildfireGender.LOGGER.error("Failed to import custom breast model from {}", file, e);
-            status = Component.translatable("wildfire_gender.custom_model.failed");
-            rebuildWidgets();
+            reportFailure(file, e);
         }
+    }
+
+    private void reportFailure(Path file, Exception e) {
+        WildfireGender.LOGGER.error("Failed to import custom breast model from {}", file, e);
+        status = Component.translatable("wildfire_gender.custom_model.failed");
+        rebuildWidgets();
     }
 
     @Override
