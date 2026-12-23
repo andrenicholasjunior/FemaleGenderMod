@@ -35,15 +35,27 @@ public class BreastModel extends Model<HumanoidRenderState> {
         return part.getRoot().bake(64, 64);
     });
 
-    private final WildfireModelRenderer.ModelBox model;
+    private final WildfireModelRenderer.ModelBox box;
+    private final CustomChestModel.Mesh mesh;
 
-    public BreastModel(WildfireModelRenderer.ModelBox model) {
+    public BreastModel(WildfireModelRenderer.ModelBox box) {
         super(DUMMY_PART, RenderTypes::entityCutout);
-        this.model = model;
+        this.box = box;
+        this.mesh = null;
+    }
+
+    public BreastModel(CustomChestModel.Mesh mesh) {
+        super(DUMMY_PART, RenderTypes::entityCutout);
+        this.box = null;
+        this.mesh = mesh;
     }
 
     @Override
     public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int light, int overlay, int color) {
-        WildfireModelRenderer.renderBox(model, poseStack.last(), vertexConsumer, light, overlay, color);
+        if(mesh != null) {
+            WildfireModelRenderer.renderMesh(mesh, poseStack.last(), vertexConsumer, light, overlay, color);
+        } else if(box != null) {
+            WildfireModelRenderer.renderBox(box, poseStack.last(), vertexConsumer, light, overlay, color);
+        }
     }
 }

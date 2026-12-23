@@ -72,6 +72,14 @@
     "wildfire_gender.wardrobe.slider.rotation": "Rotation: %s°",
     "wildfire_gender.slider.voice_pitch": "Pitch: %s%%",
 
+    "wildfire_gender.custom_model.import": "Import OBJ...",
+    "wildfire_gender.custom_model.reset": "Reset",
+    "wildfire_gender.custom_model.tooltip.line1": "Select a .obj file to use as your breast model instead of the default box model.",
+    "wildfire_gender.custom_model.tooltip.line2": "The model is fitted to the breast area and uses your player skin texture. The file is copied into the mod's config folder.",
+    "wildfire_gender.custom_model.loaded": "Custom breast model loaded: %s",
+    "wildfire_gender.custom_model.failed": "Could not load the selected OBJ file",
+    "wildfire_gender.custom_model.reset_done": "Breast model reset to default",
+
     "wildfire_gender.appearance_settings.title": "Character Personalization",
     "wildfire_gender.char_settings.physics": "Breast Physics: %s",
     "wildfire_gender.char_settings.jump": "Jump",
