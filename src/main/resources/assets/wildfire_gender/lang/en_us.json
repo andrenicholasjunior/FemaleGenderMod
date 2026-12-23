@@ -79,6 +79,12 @@
     "wildfire_gender.custom_model.loaded": "Custom breast model loaded: %s",
     "wildfire_gender.custom_model.failed": "Could not load the selected OBJ file",
     "wildfire_gender.custom_model.reset_done": "Breast model reset to default",
+    "wildfire_gender.custom_model.picker_title": "Select an OBJ Model",
+    "wildfire_gender.custom_model.up": "Up",
+    "wildfire_gender.custom_model.prev_page": "Prev",
+    "wildfire_gender.custom_model.next_page": "Next",
+    "wildfire_gender.custom_model.back": "Back",
+    "wildfire_gender.custom_model.empty": "No .obj files in this folder",
 
     "wildfire_gender.appearance_settings.title": "Character Personalization",
     "wildfire_gender.char_settings.physics": "Breast Physics: %s",
