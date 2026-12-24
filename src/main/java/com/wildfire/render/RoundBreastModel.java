@@ -71,12 +71,12 @@ public final class RoundBreastModel {
         float v = quad.y1() + 0.5f;
 
         // Center and radii in model space (before division by 16 in the renderer).
-        float cx = left ? -1.95f : 1.95f;
-        float cy = 2.3f;
+        float cx = left ? -1.9f : 1.9f;
+        float cy = 2.4f;
         float cz = 0.55f;
-        float rx = 2.2f;
-        float ry = 2.95f;
-        float rz = 2.85f;
+        float rx = 2.3f;
+        float ry = 2.75f;
+        float rz = 2.8f;
 
         List<CustomChestModel.Vertex> vertices = new ArrayList<>();
         List<Vector3f> positions = new ArrayList<>();
@@ -88,11 +88,11 @@ public final class RoundBreastModel {
         // Wide flat areola on the front of the breast (the model front is -Z).
         // Add it to the jacket mesh too, so it stays visible when the overlay layer is drawn.
         float front = cz - rz;
-        addEllipsoid(vertices, positions, normals, indices, cx, cy, front + 0.5f,
-                1.45f, 1.45f, 0.85f, u, v, NIPPLE_TINT);
+        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.15f, front + 0.42f,
+                1.15f, 1.15f, 0.75f, u, v, NIPPLE_TINT);
         // Smaller, lighter tip that sticks out of the areola.
-        addEllipsoid(vertices, positions, normals, indices, cx, cy, front - 0.12f,
-                0.65f, 0.65f, 0.45f, u, v, NIPPLE_TIP_TINT);
+        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.15f, front - 0.08f,
+                0.5f, 0.5f, 0.38f, u, v, NIPPLE_TIP_TINT);
 
         CustomChestModel.Vertex[] vertexArray = vertices.toArray(CustomChestModel.Vertex[]::new);
         return new CustomChestModel.Mesh(vertexArray, indices.stream().mapToInt(Integer::intValue).toArray());
