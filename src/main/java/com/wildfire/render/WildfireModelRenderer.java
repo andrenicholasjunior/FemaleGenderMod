@@ -71,10 +71,19 @@ public final class WildfireModelRenderer {
             CustomChestModel.Vertex vertex = mesh.vertices()[mesh.indices()[i]];
             Vector3f normal = new Vector3f(vertex.nx(), vertex.ny(), vertex.nz()).mul(matrix3f);
             Vector4f position = new Vector4f(vertex.x() / 16.0F, vertex.y() / 16.0F, vertex.z() / 16.0F, 1.0F).mul(matrix4f);
-            vertexConsumer.addVertex(position.x(), position.y(), position.z(), color,
+            int vertexColor = vertex.color() == 0 ? color : multiplyColor(color, vertex.color());
+            vertexConsumer.addVertex(position.x(), position.y(), position.z(), vertexColor,
                     vertex.u() / 64.0F, vertex.v() / 64.0F, overlay, light,
                     normal.x, normal.y, normal.z);
         }
+    }
+
+    private static int multiplyColor(int a, int b) {
+        int alpha = (((a >>> 24) & 0xFF) * ((b >>> 24) & 0xFF)) / 255;
+        int red = (((a >> 16) & 0xFF) * ((b >> 16) & 0xFF)) / 255;
+        int green = (((a >> 8) & 0xFF) * ((b >> 8) & 0xFF)) / 255;
+        int blue = ((a & 0xFF) * (b & 0xFF)) / 255;
+        return (alpha << 24) | (red << 16) | (green << 8) | blue;
     }
 
     public static class ModelBox {

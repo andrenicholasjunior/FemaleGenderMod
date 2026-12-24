@@ -68,9 +68,13 @@ public final class CustomChestModel {
     public record Mesh(Vertex[] vertices, int[] indices) {
     }
 
-    public record Vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz) {
+    public record Vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz, int color) {
+        public Vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz) {
+            this(x, y, z, u, v, nx, ny, nz, 0);
+        }
+
         public Vertex withV(float newV) {
-            return new Vertex(x, y, z, u, newV, nx, ny, nz);
+            return new Vertex(x, y, z, u, newV, nx, ny, nz, color);
         }
     }
 
