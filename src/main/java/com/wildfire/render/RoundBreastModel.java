@@ -84,12 +84,10 @@ public final class RoundBreastModel {
 
         addEllipsoid(vertices, positions, normals, indices, cx, cy, cz, rx, ry, rz, u, v, 0);
 
-        if(!jacket) {
-            // Nipple bump on the front of the breast. The jacket mesh has no bump, so the
-            // tinted bump still shows when the skin's overlay layer is drawn over the chest.
-            addEllipsoid(vertices, positions, normals, indices, cx, cy, cz + rz - 0.1f,
-                    0.95f, 0.95f, 0.55f, u, v, NIPPLE_TINT);
-        }
+        // Nipple bump on the front of the breast (the model front is -Z).
+        // Add it to the jacket mesh too, so it stays visible when the overlay layer is drawn.
+        addEllipsoid(vertices, positions, normals, indices, cx, cy, cz - rz + 0.1f,
+                0.95f, 0.95f, 0.55f, u, v, NIPPLE_TINT);
 
         CustomChestModel.Vertex[] vertexArray = vertices.toArray(CustomChestModel.Vertex[]::new);
         return new CustomChestModel.Mesh(vertexArray, indices.stream().mapToInt(Integer::intValue).toArray());

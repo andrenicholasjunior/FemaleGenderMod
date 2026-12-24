@@ -67,15 +67,29 @@ public final class WildfireModelRenderer {
         Matrix4f matrix4f = entry.pose();
         Matrix3f matrix3f = entry.normal();
 
-        for(int i = 0; i < mesh.indices().length; i++) {
-            CustomChestModel.Vertex vertex = mesh.vertices()[mesh.indices()[i]];
-            Vector3f normal = new Vector3f(vertex.nx(), vertex.ny(), vertex.nz()).mul(matrix3f);
-            Vector4f position = new Vector4f(vertex.x() / 16.0F, vertex.y() / 16.0F, vertex.z() / 16.0F, 1.0F).mul(matrix4f);
-            int vertexColor = vertex.color() == 0 ? color : multiplyColor(color, vertex.color());
-            vertexConsumer.addVertex(position.x(), position.y(), position.z(), vertexColor,
-                    vertex.u() / 64.0F, vertex.v() / 64.0F, overlay, light,
-                    normal.x, normal.y, normal.z);
+        // Entity render pipelines draw vertices as quads (4 corners each). Send every
+        // triangle as a quad with its last corner repeated, so the triangle stays whole.
+        // Sending 3 corners per triangle makes the renderer group corners across triangles,
+        // which leaves thin gaps (lines) along the mesh edges.
+        for(int i = 0; i + 2 < mesh.indices().length; i += 3) {
+            int a = mesh.indices()[i];
+            int b = mesh.indices()[i + 1];
+            int c = mesh.indices()[i + 2];
+            addMeshVertex(mesh.vertices()[a], matrix4f, matrix3f, vertexConsumer, light, overlay, color);
+            addMeshVertex(mesh.vertices()[b], matrix4f, matrix3f, vertexConsumer, light, overlay, color);
+            addMeshVertex(mesh.vertices()[c], matrix4f, matrix3f, vertexConsumer, light, overlay, color);
+            addMeshVertex(mesh.vertices()[c], matrix4f, matrix3f, vertexConsumer, light, overlay, color);
         }
+    }
+
+    private static void addMeshVertex(CustomChestModel.Vertex vertex, Matrix4f matrix4f, Matrix3f matrix3f,
+                                      VertexConsumer vertexConsumer, int light, int overlay, int color) {
+        Vector3f normal = new Vector3f(vertex.nx(), vertex.ny(), vertex.nz()).mul(matrix3f);
+        Vector4f position = new Vector4f(vertex.x() / 16.0F, vertex.y() / 16.0F, vertex.z() / 16.0F, 1.0F).mul(matrix4f);
+        int vertexColor = vertex.color() == 0 ? color : multiplyColor(color, vertex.color());
+        vertexConsumer.addVertex(position.x(), position.y(), position.z(), vertexColor,
+                vertex.u() / 64.0F, vertex.v() / 64.0F, overlay, light,
+                normal.x, normal.y, normal.z);
     }
 
     private static int multiplyColor(int a, int b) {
