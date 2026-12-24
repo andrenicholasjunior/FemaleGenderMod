@@ -42,8 +42,9 @@ public final class RoundBreastModel {
     private static final int SEGMENTS = 20;
     private static final int RINGS = 12;
 
-    // Soft pink tint for the nipple bump (multiplied with the skin texture).
-    private static final int NIPPLE_TINT = 0xFFE2958E;
+    // Soft pink tints (multiplied with the skin texture): salmon areola and a lighter tip.
+    private static final int NIPPLE_TINT = 0xFFF8AE96;
+    private static final int NIPPLE_TIP_TINT = 0xFFFFD9C8;
 
     private RoundBreastModel() {
         throw new UnsupportedOperationException();
@@ -70,12 +71,12 @@ public final class RoundBreastModel {
         float v = quad.y1() + 0.5f;
 
         // Center and radii in model space (before division by 16 in the renderer).
-        float cx = left ? -2.05f : 2.05f;
-        float cy = 2.45f;
+        float cx = left ? -1.95f : 1.95f;
+        float cy = 2.3f;
         float cz = 0.55f;
-        float rx = 2.15f;
-        float ry = 2.75f;
-        float rz = 2.6f;
+        float rx = 2.2f;
+        float ry = 2.95f;
+        float rz = 2.85f;
 
         List<CustomChestModel.Vertex> vertices = new ArrayList<>();
         List<Vector3f> positions = new ArrayList<>();
@@ -84,10 +85,14 @@ public final class RoundBreastModel {
 
         addEllipsoid(vertices, positions, normals, indices, cx, cy, cz, rx, ry, rz, u, v, 0);
 
-        // Nipple bump on the front of the breast (the model front is -Z).
+        // Wide flat areola on the front of the breast (the model front is -Z).
         // Add it to the jacket mesh too, so it stays visible when the overlay layer is drawn.
-        addEllipsoid(vertices, positions, normals, indices, cx, cy, cz - rz + 0.1f,
-                0.95f, 0.95f, 0.55f, u, v, NIPPLE_TINT);
+        float front = cz - rz;
+        addEllipsoid(vertices, positions, normals, indices, cx, cy, front + 0.5f,
+                1.45f, 1.45f, 0.85f, u, v, NIPPLE_TINT);
+        // Smaller, lighter tip that sticks out of the areola.
+        addEllipsoid(vertices, positions, normals, indices, cx, cy, front - 0.12f,
+                0.65f, 0.65f, 0.45f, u, v, NIPPLE_TIP_TINT);
 
         CustomChestModel.Vertex[] vertexArray = vertices.toArray(CustomChestModel.Vertex[]::new);
         return new CustomChestModel.Mesh(vertexArray, indices.stream().mapToInt(Integer::intValue).toArray());
