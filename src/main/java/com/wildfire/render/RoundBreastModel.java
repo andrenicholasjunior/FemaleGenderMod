@@ -31,9 +31,11 @@ import java.util.List;
 /**
  * Builds a smooth round breast mesh: a large ellipsoid with a small nipple bump on the front.
  * The ellipsoid fills and slightly exceeds the 4x5x3 model-space volume of the default breast
- * box, so it looks full and round on the chest. UVs are taken from the front (north) quad of
- * the player's breast UV layout using a flat front projection, so the skin pattern lines up
- * the same way as on the box model.
+ * box, so it looks full and round on the chest.
+ *
+ * Instead of stretching the whole skin breast quad over the round surface (which shows the
+ * skin's pixel pattern as stripes), the whole surface samples one skin tone pixel from the
+ * front (north) quad of the player's breast UV layout. The nipple bump is tinted soft pink.
  */
 @Environment(EnvType.CLIENT)
 public final class RoundBreastModel {
@@ -49,18 +51,23 @@ public final class RoundBreastModel {
 
     public static CustomChestModel.Meshes build(UVLayout leftSkin, UVLayout rightSkin,
                                                 UVLayout leftOverlay, UVLayout rightOverlay) {
-        CustomChestModel.Mesh left = build(true, leftSkin, true);
-        CustomChestModel.Mesh right = build(false, rightSkin, true);
-        CustomChestModel.Mesh leftJacket = build(true, leftOverlay, false);
-        CustomChestModel.Mesh rightJacket = build(false, rightOverlay, false);
+        CustomChestModel.Mesh left = build(true, leftSkin, false);
+        CustomChestModel.Mesh right = build(false, rightSkin, false);
+        CustomChestModel.Mesh leftJacket = build(true, leftOverlay, true);
+        CustomChestModel.Mesh rightJacket = build(false, rightOverlay, true);
         return new CustomChestModel.Meshes(left, right, leftJacket, rightJacket);
     }
 
-    private static CustomChestModel.Mesh build(boolean left, UVLayout layout, boolean tintNipple) {
+    private static CustomChestModel.Mesh build(boolean left, UVLayout layout, boolean jacket) {
         UVQuad quad = layout.get(UVDirection.NORTH);
         if(quad == null) {
             quad = left ? new UVQuad(20, 21, 24, 26) : new UVQuad(24, 21, 28, 26);
         }
+
+        // One plain skin tone pixel from the front quad. Mapping the whole quad would show
+        // the skin's pixel pattern as stripes on the round shape.
+        float u = quad.x1() + 1.5f;
+        float v = quad.y1() + 0.5f;
 
         // Center and radii in model space (before division by 16 in the renderer).
         float cx = left ? -2.05f : 2.05f;
@@ -75,39 +82,23 @@ public final class RoundBreastModel {
         List<Vector3f> normals = new ArrayList<>();
         List<Integer> indices = new ArrayList<>();
 
-        addEllipsoid(vertices, positions, normals, indices, cx, cy, cz, rx, ry, rz, quad, left, 0, true);
+        addEllipsoid(vertices, positions, normals, indices, cx, cy, cz, rx, ry, rz, u, v, 0);
 
-        // Nipple bump on the front of the breast.
-        float nx = cx;
-        float ny = cy;
-        float nz = cz + rz - 0.3f;
-        float nippleRadius = 0.85f;
-        addEllipsoid(vertices, positions, normals, indices, nx, ny, nz,
-                nippleRadius, nippleRadius, nippleRadius, quad, left, tintNipple ? NIPPLE_TINT : 0, false);
+        if(!jacket) {
+            // Nipple bump on the front of the breast. The jacket mesh has no bump, so the
+            // tinted bump still shows when the skin's overlay layer is drawn over the chest.
+            addEllipsoid(vertices, positions, normals, indices, cx, cy, cz + rz - 0.1f,
+                    0.95f, 0.95f, 0.55f, u, v, NIPPLE_TINT);
+        }
 
         CustomChestModel.Vertex[] vertexArray = vertices.toArray(CustomChestModel.Vertex[]::new);
         return new CustomChestModel.Mesh(vertexArray, indices.stream().mapToInt(Integer::intValue).toArray());
     }
 
-    /**
-     * Adds an ellipsoid to the mesh lists.
-     *
-     * @param quad the UV quad to map to
-     * @param left true if this is the left side (x range -4..0, else 0..4)
-     * @param tint vertex tint color, or 0 for no tint
-     * @param useProjection true for the main body shape, false for the nipple bump
-     */
     private static void addEllipsoid(List<CustomChestModel.Vertex> vertices, List<Vector3f> positions,
                                      List<Vector3f> normals, List<Integer> indices,
                                      float cx, float cy, float cz, float rx, float ry, float rz,
-                                     UVQuad quad, boolean left, int tint, boolean useProjection) {
-        float minX = left ? -4f : 0f;
-        float maxX = left ? 0f : 4f;
-        float minY = 0f;
-        float maxY = 5f;
-        float centerU = (quad.x1() + quad.x2()) / 2f;
-        float centerV = (quad.y1() + quad.y2()) / 2f;
-
+                                     float u, float v, int tint) {
         int[][] index = new int[RINGS + 1][SEGMENTS + 1];
 
         for(int i = 0; i <= RINGS; i++) {
@@ -128,18 +119,6 @@ public final class RoundBreastModel {
                     normal.normalize();
                 }
 
-                float u;
-                float v;
-                if(useProjection) {
-                    float x01 = clamp01((x - minX) / (maxX - minX));
-                    float y01 = clamp01((y - minY) / (maxY - minY));
-                    u = quad.x1() + x01 * (quad.x2() - quad.x1());
-                    v = quad.y2() - y01 * (quad.y2() - quad.y1());
-                } else {
-                    u = centerU;
-                    v = centerV;
-                }
-
                 index[i][j] = vertices.size();
                 vertices.add(new CustomChestModel.Vertex(x, y, z, u, v, normal.x, normal.y, normal.z, tint));
                 positions.add(new Vector3f(x, y, z));
@@ -157,10 +136,6 @@ public final class RoundBreastModel {
                 addTriangle(indices, positions, normals, a, c, d);
             }
         }
-    }
-
-    private static float clamp01(float value) {
-        return Math.max(0f, Math.min(1f, value));
     }
 
     private static void addTriangle(List<Integer> indices, List<Vector3f> positions, List<Vector3f> normals,
