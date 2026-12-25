@@ -89,6 +89,7 @@
     "wildfire_gender.custom_model.parts_hint": "Click the parts that make up one breast, then click Load. It is shown on both sides.",
     "wildfire_gender.custom_model.load": "Load",
     "wildfire_gender.custom_model.round": "Round Shape: %s",
+    "wildfire_gender.custom_model.curvy": "Curvy Body: %s",
 
     "wildfire_gender.appearance_settings.title": "Character Personalization",
     "wildfire_gender.char_settings.physics": "Breast Physics: %s",

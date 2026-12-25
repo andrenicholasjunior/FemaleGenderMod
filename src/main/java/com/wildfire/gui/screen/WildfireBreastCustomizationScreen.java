@@ -227,6 +227,17 @@ public class WildfireBreastCustomizationScreen extends BaseWildfireScreen {
                     ClientConfig.INSTANCE.save();
                     button.updateMessage();
                 }));
+
+        addButton(builder -> builder
+                .message(() -> Component.translatable("wildfire_gender.custom_model.curvy",
+                        ClientConfig.INSTANCE.get(ClientConfig.CURVY_BODY) ? ENABLED : DISABLED))
+                .position(this.width / 2 - 36, this.height / 2 + 97)
+                .size(120, 15)
+                .onPress(button -> {
+                    ClientConfig.INSTANCE.toggle(ClientConfig.CURVY_BODY);
+                    ClientConfig.INSTANCE.save();
+                    button.updateMessage();
+                }));
     }
 
     private void initPhysicsTab(final int tabOffsetY) {

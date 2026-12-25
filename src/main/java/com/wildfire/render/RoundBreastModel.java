@@ -43,8 +43,8 @@ public final class RoundBreastModel {
     private static final int RINGS = 12;
 
     // Soft pink tints (multiplied with the skin texture): salmon areola and a lighter tip.
-    private static final int NIPPLE_TINT = 0xFFF8AE96;
-    private static final int NIPPLE_TIP_TINT = 0xFFFFD9C8;
+    private static final int NIPPLE_TINT = 0xFFFFB0A6;
+    private static final int NIPPLE_TIP_TINT = 0xFFFFD7C0;
 
     private RoundBreastModel() {
         throw new UnsupportedOperationException();

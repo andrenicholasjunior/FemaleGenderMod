@@ -63,6 +63,7 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
         prevLeftBreastOverlayUVLayout, prevRightBreastOverlayUVLayout;
 
     private CustomChestModel.Meshes roundMeshes;
+    private CurvyBodyModel.Parts curvyParts;
 
     private final RenderLayerParent<S, M> context;
 
@@ -104,6 +105,9 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
             renderSides(state, getParentModel(), matrixStack, side -> {
                 renderBreast(state, matrixStack, queue, overlay, side);
             });
+            if(ClientConfig.INSTANCE.get(ClientConfig.CURVY_BODY)) {
+                renderCurvy(state, getParentModel(), entityConfigState, matrixStack, queue, overlay);
+            }
         } catch(Exception e) {
             WildfireGender.LOGGER.error("Failed to render breast layer", e);
         }
@@ -306,6 +310,57 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
             //~ if >=26.3 'collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
             collector.order(2).submitModel(new BreastModel(jacketMesh), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
         }
+    }
+
+    private void renderCurvy(S state, M model, GenderRenderState genderState, PoseStack poseStack,
+                             SubmitNodeCollector collector, int overlay) {
+        RenderType type = getRenderLayer(state);
+        if(type == null) return;
+        if(curvyParts == null) {
+            curvyParts = CurvyBodyModel.build();
+        }
+
+        int alpha = state.isInvisible ? ARGB.as8BitChannel(0.15f) : 255;
+        int color = ARGB.color(alpha, 255, 255, 255);
+
+        // Torso and hips, attached to the body.
+        poseStack.pushPose();
+        setupCurvyBase(state, model, poseStack);
+        model.body.translateAndRotate(poseStack);
+        //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(curvyParts.torso()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(curvyParts.torso()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+        poseStack.popPose();
+
+        // Butt, with bounce taken from the breast physics so it jiggles when the player moves.
+        float bounceY = 0f, bounceRot = 0f;
+        if(genderState.hasBreastPhysics) {
+            bounceY = (genderState.leftBreastPhysics.getPositionY() + genderState.rightBreastPhysics.getPositionY()) * 0.5f;
+            bounceRot = (genderState.leftBreastPhysics.getBounceRotation() + genderState.rightBreastPhysics.getBounceRotation()) * 0.5f;
+        }
+        poseStack.pushPose();
+        setupCurvyBase(state, model, poseStack);
+        model.body.translateAndRotate(poseStack);
+        poseStack.translate(0f, bounceY * 0.045f, -Math.abs(bounceY) * 0.01f);
+        //~ if >=26.3 'poseStack.mulPose(new Quaternionf().rotationX(bounceRot * 0.5f * DEG_TO_RAD));' -> 'poseStack.rotate(new Quaternionf().rotationX(bounceRot * 0.5f * DEG_TO_RAD));'
+        poseStack.rotate(new Quaternionf().rotationX(bounceRot * 0.5f * DEG_TO_RAD));
+        //~ if >=26.3 'collector.order(2).submitModel(new BreastModel(curvyParts.butt()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(2).submitModel(new BreastModel(curvyParts.butt()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+        poseStack.popPose();
+
+        // Thighs, attached to the legs so they move with walking.
+        for(ModelPart leg : new ModelPart[]{model.rightLeg, model.leftLeg}) {
+            poseStack.pushPose();
+            setupCurvyBase(state, model, poseStack);
+            leg.translateAndRotate(poseStack);
+            //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(curvyParts.thigh()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(curvyParts.thigh()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+            poseStack.popPose();
+        }
+    }
+
+    private void setupCurvyBase(S state, HumanoidModel<S> model, PoseStack poseStack) {
+        if(state.isBaby) {
+            poseStack.scale(state.ageScale, state.ageScale, state.ageScale);
+            poseStack.translate(0f, 0.75f, 0f);
+        }
+        model.root().translateAndRotate(poseStack);
     }
 
     protected void renderSides(S state, M model, PoseStack matrixStack, Consumer<BreastSide> renderer) {
