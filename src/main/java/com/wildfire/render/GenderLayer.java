@@ -328,6 +328,7 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
         setupCurvyBase(state, model, poseStack);
         model.body.translateAndRotate(poseStack);
         //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(curvyParts.torso()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(curvyParts.torso()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+        collector.order(1).submitModel(new BreastModel(curvyParts.torso()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
         poseStack.popPose();
 
         // Butt, with bounce taken from the breast physics so it jiggles when the player moves.
@@ -343,6 +344,7 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
         //~ if >=26.3 'poseStack.mulPose(new Quaternionf().rotationX(bounceRot * 0.5f * DEG_TO_RAD));' -> 'poseStack.rotate(new Quaternionf().rotationX(bounceRot * 0.5f * DEG_TO_RAD));'
         poseStack.rotate(new Quaternionf().rotationX(bounceRot * 0.5f * DEG_TO_RAD));
         //~ if >=26.3 'collector.order(2).submitModel(new BreastModel(curvyParts.butt()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(2).submitModel(new BreastModel(curvyParts.butt()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+        collector.order(2).submitModel(new BreastModel(curvyParts.butt()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
         poseStack.popPose();
 
         // Thighs, attached to the legs so they move with walking.
@@ -351,6 +353,7 @@ public class GenderLayer<S extends HumanoidRenderState, M extends HumanoidModel<
             setupCurvyBase(state, model, poseStack);
             leg.translateAndRotate(poseStack);
             //~ if >=26.3 'collector.order(1).submitModel(new BreastModel(curvyParts.thigh()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor, null);' -> 'collector.order(1).submitModel(new BreastModel(curvyParts.thigh()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);'
+            collector.order(1).submitModel(new BreastModel(curvyParts.thigh()), state, poseStack, type, state.lightCoords, overlay, color, null, state.outlineColor);
             poseStack.popPose();
         }
     }

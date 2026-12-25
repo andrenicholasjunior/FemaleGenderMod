@@ -43,8 +43,8 @@ public final class RoundBreastModel {
     private static final int RINGS = 12;
 
     // Soft pink tints (multiplied with the skin texture): pink areola and a lighter center.
-    private static final int NIPPLE_TINT = 0xFFFFB3AA;
-    private static final int NIPPLE_TIP_TINT = 0xFFFFC8BA;
+    private static final int NIPPLE_TINT = 0xFFFFBDB4;
+    private static final int NIPPLE_TIP_TINT = 0xFFFFD6C8;
 
     private RoundBreastModel() {
         throw new UnsupportedOperationException();
@@ -72,12 +72,12 @@ public final class RoundBreastModel {
 
         // Center and radii in model space (before division by 16 in the renderer).
         // Large and close together so the breasts touch at the center like the reference.
-        float cx = left ? -1.8f : 1.8f;
-        float cy = 2.35f;
-        float cz = 0.35f;
-        float rx = 2.5f;
-        float ry = 2.95f;
-        float rz = 2.9f;
+        float cx = left ? -1.85f : 1.85f;
+        float cy = 2.5f;
+        float cz = 0.5f;
+        float rx = 2.6f;
+        float ry = 2.9f;
+        float rz = 2.7f;
 
         List<CustomChestModel.Vertex> vertices = new ArrayList<>();
         List<Vector3f> positions = new ArrayList<>();
@@ -90,11 +90,11 @@ public final class RoundBreastModel {
         // The reference shows a flat pink circle, so the discs sit on the surface and do not stick out.
         // Add them to the jacket mesh too, so they stay visible when the overlay layer is drawn.
         float front = cz - rz;
-        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.1f, front + 0.30f,
-                0.95f, 0.95f, 0.40f, u, v, NIPPLE_TINT);
+        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.15f, front + 0.34f,
+                1.15f, 1.15f, 0.42f, u, v, NIPPLE_TINT);
         // Small, slightly lighter center inside the areola, flat with it.
-        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.1f, front + 0.25f,
-                0.45f, 0.45f, 0.40f, u, v, NIPPLE_TIP_TINT);
+        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.15f, front + 0.29f,
+                0.55f, 0.55f, 0.42f, u, v, NIPPLE_TIP_TINT);
 
         CustomChestModel.Vertex[] vertexArray = vertices.toArray(CustomChestModel.Vertex[]::new);
         return new CustomChestModel.Mesh(vertexArray, indices.stream().mapToInt(Integer::intValue).toArray());
