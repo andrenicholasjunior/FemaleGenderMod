@@ -42,9 +42,9 @@ public final class RoundBreastModel {
     private static final int SEGMENTS = 20;
     private static final int RINGS = 12;
 
-    // Soft pink tints (multiplied with the skin texture): salmon areola and a lighter tip.
-    private static final int NIPPLE_TINT = 0xFFFFB0A6;
-    private static final int NIPPLE_TIP_TINT = 0xFFFFD7C0;
+    // Soft pink tints (multiplied with the skin texture): pink areola and a lighter center.
+    private static final int NIPPLE_TINT = 0xFFFFB3AA;
+    private static final int NIPPLE_TIP_TINT = 0xFFFFC8BA;
 
     private RoundBreastModel() {
         throw new UnsupportedOperationException();
@@ -71,12 +71,13 @@ public final class RoundBreastModel {
         float v = quad.y1() + 0.5f;
 
         // Center and radii in model space (before division by 16 in the renderer).
-        float cx = left ? -1.9f : 1.9f;
-        float cy = 2.4f;
-        float cz = 0.55f;
-        float rx = 2.3f;
-        float ry = 2.75f;
-        float rz = 2.8f;
+        // Large and close together so the breasts touch at the center like the reference.
+        float cx = left ? -1.8f : 1.8f;
+        float cy = 2.35f;
+        float cz = 0.35f;
+        float rx = 2.5f;
+        float ry = 2.95f;
+        float rz = 2.9f;
 
         List<CustomChestModel.Vertex> vertices = new ArrayList<>();
         List<Vector3f> positions = new ArrayList<>();
@@ -85,14 +86,15 @@ public final class RoundBreastModel {
 
         addEllipsoid(vertices, positions, normals, indices, cx, cy, cz, rx, ry, rz, u, v, 0);
 
-        // Wide flat areola on the front of the breast (the model front is -Z).
-        // Add it to the jacket mesh too, so it stays visible when the overlay layer is drawn.
+        // Flat pink areola on the front of the breast (the model front is -Z).
+        // The reference shows a flat pink circle, so the discs sit on the surface and do not stick out.
+        // Add them to the jacket mesh too, so they stay visible when the overlay layer is drawn.
         float front = cz - rz;
-        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.15f, front + 0.42f,
-                1.15f, 1.15f, 0.75f, u, v, NIPPLE_TINT);
-        // Smaller, lighter tip that sticks out of the areola.
-        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.15f, front - 0.08f,
-                0.5f, 0.5f, 0.38f, u, v, NIPPLE_TIP_TINT);
+        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.1f, front + 0.30f,
+                0.95f, 0.95f, 0.40f, u, v, NIPPLE_TINT);
+        // Small, slightly lighter center inside the areola, flat with it.
+        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.1f, front + 0.25f,
+                0.45f, 0.45f, 0.40f, u, v, NIPPLE_TIP_TINT);
 
         CustomChestModel.Vertex[] vertexArray = vertices.toArray(CustomChestModel.Vertex[]::new);
         return new CustomChestModel.Mesh(vertexArray, indices.stream().mapToInt(Integer::intValue).toArray());
