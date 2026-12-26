@@ -43,8 +43,8 @@ public final class RoundBreastModel {
     private static final int RINGS = 12;
 
     // Soft pink tints (multiplied with the skin texture): pink areola and a lighter center.
-    private static final int NIPPLE_TINT = 0xFFFFBDB4;
-    private static final int NIPPLE_TIP_TINT = 0xFFFFD6C8;
+    private static final int NIPPLE_TINT = 0xFFFFB0A8;
+    private static final int NIPPLE_TIP_TINT = 0xFFFFC6BC;
 
     private RoundBreastModel() {
         throw new UnsupportedOperationException();
@@ -84,17 +84,18 @@ public final class RoundBreastModel {
         List<Vector3f> normals = new ArrayList<>();
         List<Integer> indices = new ArrayList<>();
 
-        addEllipsoid(vertices, positions, normals, indices, cx, cy, cz, rx, ry, rz, u, v, 0);
+        // Teardrop body: full at the bottom, narrower at the top, like the reference.
+        addEllipsoid(vertices, positions, normals, indices, cx, cy, cz, rx, ry, rz, u, v, 0, true);
 
         // Flat pink areola on the front of the breast (the model front is -Z).
         // The reference shows a flat pink circle, so the discs sit on the surface and do not stick out.
         // Add them to the jacket mesh too, so they stay visible when the overlay layer is drawn.
         float front = cz - rz;
-        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.15f, front + 0.34f,
-                1.15f, 1.15f, 0.42f, u, v, NIPPLE_TINT);
+        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.2f, front + 0.34f,
+                0.9f, 0.9f, 0.42f, u, v, NIPPLE_TINT, false);
         // Small, slightly lighter center inside the areola, flat with it.
-        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.15f, front + 0.29f,
-                0.55f, 0.55f, 0.42f, u, v, NIPPLE_TIP_TINT);
+        addEllipsoid(vertices, positions, normals, indices, cx, cy - 0.2f, front + 0.29f,
+                0.38f, 0.38f, 0.42f, u, v, NIPPLE_TIP_TINT, false);
 
         CustomChestModel.Vertex[] vertexArray = vertices.toArray(CustomChestModel.Vertex[]::new);
         return new CustomChestModel.Mesh(vertexArray, indices.stream().mapToInt(Integer::intValue).toArray());
@@ -103,7 +104,7 @@ public final class RoundBreastModel {
     private static void addEllipsoid(List<CustomChestModel.Vertex> vertices, List<Vector3f> positions,
                                      List<Vector3f> normals, List<Integer> indices,
                                      float cx, float cy, float cz, float rx, float ry, float rz,
-                                     float u, float v, int tint) {
+                                     float u, float v, int tint, boolean teardrop) {
         int[][] index = new int[RINGS + 1][SEGMENTS + 1];
 
         for(int i = 0; i <= RINGS; i++) {
@@ -112,10 +113,16 @@ public final class RoundBreastModel {
             float cosLat = (float) Math.cos(lat);
             float y = cy + ry * sinLat;
 
+            // Teardrop: narrow the top and widen the bottom.
+            float widen = 1f;
+            if(teardrop) {
+                widen = sinLat > 0 ? 1f - 0.2f * sinLat : 1f - 0.08f * sinLat;
+            }
+
             for(int j = 0; j <= SEGMENTS; j++) {
                 float a = (float) (-Math.PI + 2 * Math.PI * j / SEGMENTS);
-                float x = cx + rx * cosLat * (float) Math.sin(a);
-                float z = cz + rz * cosLat * (float) Math.cos(a);
+                float x = cx + rx * widen * cosLat * (float) Math.sin(a);
+                float z = cz + rz * widen * cosLat * (float) Math.cos(a);
 
                 Vector3f normal = new Vector3f((x - cx) / (rx * rx), (y - cy) / (ry * ry), (z - cz) / (rz * rz));
                 if(normal.lengthSquared() < 0.000001f) {
